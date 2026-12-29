@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 function useLocalStorage<T>(
   key: string,
@@ -13,12 +13,16 @@ function useLocalStorage<T>(
     }
   });
 
+  // Tracks the newest value so several updates before a re-render build on each other.
+  const latestValue = useRef(storedValue);
+
   const setValue = (value: T | ((val: T) => T)) => {
     try {
       const valueToStore =
-        value instanceof Function ? value(storedValue) : value;
+        value instanceof Function ? value(latestValue.current) : value;
+      latestValue.current = valueToStore;
       setStoredValue(valueToStore);
-      window.localStorage.setItem(key + '_backup', JSON.stringify(valueToStore));
+      window.localStorage.setItem(key, JSON.stringify(valueToStore));
     } catch (error) {
       console.error('useLocalStorage error:', error);
     }
